@@ -75,7 +75,7 @@ export default function CreateCourse() {
         };
 
         dispatch(createCourseAsync(payload)).then((result) => {
-            if (!result.payload?.message && !error) {
+            if (result.meta?.requestStatus === "fulfilled") {
                 setTimeout(() => navigate("/admin/courses"), 1500);
             }
         });
