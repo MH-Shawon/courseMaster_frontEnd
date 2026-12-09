@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchCourses, setPage } from "../../../store/slices/coursesSlice";
 import { deleteCourseAsync, clearSuccess } from "../../../store/slices/adminSlice";
 import { Link } from "react-router-dom";
+import { Layers, BookOpen, CircleHelp, FileText } from "lucide-react";
 
 // Helper function to calculate syllabus statistics
 const getSyllabusStats = (course) => {
@@ -36,6 +37,29 @@ const getSyllabusStats = (course) => {
         assignments,
     };
 };
+
+// Two tidy lines: "2 Modules • 4 Lessons" / "3 Quizzes • 2 Assignments".
+// Every count always shows (0s muted) so every row lines up the same way.
+function SyllabusStats({ stats }) {
+    const line = (Icon, count, singular, plural) => (
+        <span className={`inline-flex items-center gap-1 ${count === 0 ? "text-base-content/40" : ""}`}>
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            {count} {count === 1 ? singular : plural}
+        </span>
+    );
+    return (
+        <div className="text-xs space-y-1.5">
+            <div className="flex items-center gap-3 whitespace-nowrap">
+                {line(Layers, stats.modules, "Module", "Modules")}
+                {line(BookOpen, stats.lessons, "Lesson", "Lessons")}
+            </div>
+            <div className="flex items-center gap-3 whitespace-nowrap">
+                {line(CircleHelp, stats.quizzes, "Quiz", "Quizzes")}
+                {line(FileText, stats.assignments, "Assignment", "Assignments")}
+            </div>
+        </div>
+    );
+}
 
 export default function ManageCourses() {
     const dispatch = useDispatch();
@@ -93,7 +117,15 @@ export default function ManageCourses() {
                 <>
                     {/* Table for md+ */}
                     <div className="hidden md:block overflow-x-auto border border-base-300 rounded-lg">
-                        <table className="table w-full">
+                        <table className="table w-full table-fixed">
+                            <colgroup>
+                                <col className="w-[30%]" />
+                                <col className="w-[12%]" />
+                                <col className="w-[8%]" />
+                                <col className="w-[11%]" />
+                                <col className="w-[25%]" />
+                                <col className="w-[14%]" />
+                            </colgroup>
                             <thead className="bg-base-200">
                                 <tr>
                                     <th>Title</th>
@@ -109,31 +141,24 @@ export default function ManageCourses() {
                                     const stats = getSyllabusStats(course);
                                     return (
                                         <tr key={course._id} className="hover:bg-base-100">
-                                            <td className="max-w-xs truncate font-semibold">{course.title}</td>
-                                            <td>{course.instructorName}</td>
-                                            <td>৳ {course.price?.toLocaleString()}</td>
-                                            <td>{course.category || "-"}</td>
+                                            <td className="font-semibold" title={course.title}>
+                                                <span className="line-clamp-2">{course.title}</span>
+                                            </td>
+                                            <td className="whitespace-nowrap">{course.instructorName}</td>
+                                            <td className="whitespace-nowrap font-semibold">৳{course.price?.toLocaleString()}</td>
+                                            <td className="whitespace-nowrap">{course.category || "-"}</td>
                                             <td>
                                                 {stats.modules === 0 ? (
                                                     <span className="text-xs text-base-content/50">No syllabus</span>
                                                 ) : (
-                                                    <div className="text-xs space-y-1">
-                                                        <div>📚 {stats.modules} Module{stats.modules !== 1 ? 's' : ''}</div>
-                                                        <div>📖 {stats.lessons} Lesson{stats.lessons !== 1 ? 's' : ''}</div>
-                                                        <div className="flex gap-3">
-                                                            {stats.quizzes > 0 && (
-                                                                <span className="text-primary">❓ {stats.quizzes} {stats.quizzes !== 1 ? 'Quizzes' : 'Quiz'}</span>
-                                                            )}
-                                                            {stats.assignments > 0 && (
-                                                                <span className="text-secondary">📝 {stats.assignments} Assignment{stats.assignments !== 1 ? 's' : ''}</span>
-                                                            )}
-                                                        </div>
-                                                    </div>
+                                                    <SyllabusStats stats={stats} />
                                                 )}
                                             </td>
-                                            <td className="space-x-2">
-                                                <Link to={`/admin/courses/edit/${course._id}`} className="btn btn-sm btn-warning">Edit</Link>
-                                                <button onClick={() => handleDelete(course._id)} className="btn btn-sm btn-error">Delete</button>
+                                            <td>
+                                                <div className="flex flex-col gap-1.5">
+                                                    <Link to={`/admin/courses/edit/${course._id}`} className="btn btn-xs btn-warning w-full">Edit</Link>
+                                                    <button onClick={() => handleDelete(course._id)} className="btn btn-xs btn-error w-full">Delete</button>
+                                                </div>
                                             </td>
                                         </tr>
                                     );
@@ -157,19 +182,9 @@ export default function ManageCourses() {
 
                                                 {/* Syllabus Stats */}
                                                 {stats.modules > 0 && (
-                                                    <div className="mt-3 p-2 bg-base-200 rounded text-xs space-y-1">
-                                                        <div className="font-semibold">Syllabus:</div>
-                                                        <div>📚 {stats.modules} Module{stats.modules !== 1 ? 's' : ''} • 📖 {stats.lessons} Lesson{stats.lessons !== 1 ? 's' : ''}</div>
-                                                        {(stats.quizzes > 0 || stats.assignments > 0) && (
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {stats.quizzes > 0 && (
-                                                                    <span className="text-primary">❓ {stats.quizzes} {stats.quizzes !== 1 ? 'Quizzes' : 'Quiz'}</span>
-                                                                )}
-                                                                {stats.assignments > 0 && (
-                                                                    <span className="text-secondary">📝 {stats.assignments} Assignment{stats.assignments !== 1 ? 's' : ''}</span>
-                                                                )}
-                                                            </div>
-                                                        )}
+                                                    <div className="mt-3 p-2 bg-base-200 rounded">
+                                                        <div className="font-semibold text-xs mb-1">Syllabus</div>
+                                                        <SyllabusStats stats={stats} />
                                                     </div>
                                                 )}
                                                 {stats.modules === 0 && (
@@ -177,7 +192,7 @@ export default function ManageCourses() {
                                                 )}
                                             </div>
                                             <div className="flex sm:flex-col sm:text-right sm:ml-3 justify-between sm:justify-start items-center sm:items-end gap-2">
-                                                <div className="text-base sm:text-lg font-bold">৳ {course.price?.toLocaleString()}</div>
+                                                <div className="text-base sm:text-lg font-bold whitespace-nowrap">৳{course.price?.toLocaleString()}</div>
                                                 <div className="flex sm:flex-col gap-2">
                                                     <Link to={`/admin/courses/edit/${course._id}`} className="btn btn-xs btn-warning">Edit</Link>
                                                     <button onClick={() => handleDelete(course._id)} className="btn btn-xs btn-error">Delete</button>
