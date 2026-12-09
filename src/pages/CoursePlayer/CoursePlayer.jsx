@@ -560,6 +560,12 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
         checkPreviousSubmission();
     }, [courseId, lessonId]);
 
+    // Correct answers are not in the course data (they are hidden so they
+    // cannot leak before a quiz is taken). They come from the student's own
+    // submission results, sent by the server after they submit.
+    const getCorrectIndex = (qIdx) =>
+        previousSubmission?.results?.[qIdx]?.correctIndex ?? quiz[qIdx]?.correctIndex;
+
     const handleAnswer = (questionIdx, optionIdx) => {
         // Always allow answering - if there's a previous submission, reset submitted state for retake
         if (submitted && previousSubmission) {
@@ -569,18 +575,23 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
     };
 
     const handleSubmit = async () => {
-        // Allow resubmission - students can retake quizzes
-        // Just show a warning if they've already submitted
+        // Retake: first click only puts the quiz back into edit mode so the
+        // student can change answers. Submitting the same answers again
+        // would be rejected by the server as a duplicate, so it must not
+        // submit here - the student clicks Submit Quiz after changing answers.
         if (submitted && previousSubmission) {
-            const confirmRetake = window.confirm(
-                "You have already submitted this quiz. Do you want to submit again? Your new score will replace the previous one."
-            );
-            if (!confirmRetake) {
-                return;
-            }
-            // Reset submission state to allow new submission
             setSubmitted(false);
             setPreviousSubmission(null);
+            setError(null);
+            return;
+        }
+
+        // If answers are exactly the same as the last submission, say so
+        // instead of sending a request the server will reject.
+        if (previousSubmission && previousSubmission.answers &&
+            JSON.stringify(previousSubmission.answers) === JSON.stringify(quiz.map((_, idx) => answers[idx] ?? -1))) {
+            setError("You already submitted these exact answers. Change at least one answer to retake the quiz.");
+            return;
         }
 
         // Validate all questions are answered
@@ -613,6 +624,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                 percent: result.percent,
                 lessonId: lessonId,
                 answers: answersArray,
+                results: result.results || null,
                 createdAt: new Date(),
             };
             setPreviousSubmission(submissionResult);
@@ -704,7 +716,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                 <div className="space-y-4 sm:space-y-6 mt-3 sm:mt-4">
                     {quiz.map((question, qIdx) => {
                         const userAnswer = answers[qIdx];
-                        const isCorrect = userAnswer === question.correctIndex;
+                        const isCorrect = userAnswer === getCorrectIndex(qIdx);
                         const showResults = submitted && previousSubmission;
                         const showReview = previousSubmission && !submitted;
 
@@ -744,7 +756,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                                     Your answer: <span className="text-error">{question.options[userAnswer]}</span>
                                                 </p>
                                                 <p className="text-xs text-base-content/70">
-                                                    Correct answer: <span className="text-success font-semibold">{question.options[question.correctIndex]}</span>
+                                                    Correct answer: <span className="text-success font-semibold">{question.options[getCorrectIndex(qIdx)]}</span>
                                                 </p>
                                             </div>
                                         )}
@@ -753,16 +765,16 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
 
                                 {showReview && !loading && (
                                     <p className="text-xs mb-2 text-base-content/70">
-                                        💡 Correct answer: <span className="font-semibold">{question.options[question.correctIndex]}</span>
+                                        💡 Correct answer: <span className="font-semibold">{question.options[getCorrectIndex(qIdx)]}</span>
                                     </p>
                                 )}
                                 <div className="space-y-2">
                                     {question.options?.map((option, oIdx) => (
                                         <label
                                             key={oIdx}
-                                            className={`cursor-pointer flex gap-2 sm:gap-3 p-2 rounded transition ${showResults && oIdx === question.correctIndex ? 'bg-success/20' :
+                                            className={`cursor-pointer flex gap-2 sm:gap-3 p-2 rounded transition ${showResults && oIdx === getCorrectIndex(qIdx) ? 'bg-success/20' :
                                                 showResults && oIdx === userAnswer && !isCorrect ? 'bg-error/20' :
-                                                    showReview && oIdx === question.correctIndex ? 'bg-success/20' :
+                                                    showReview && oIdx === getCorrectIndex(qIdx) ? 'bg-success/20' :
                                                         showReview && oIdx === userAnswer && !isCorrect ? 'bg-error/20' :
                                                             'hover:bg-base-200'
                                                 }`}
@@ -780,13 +792,13 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                                 className="radio radio-sm flex-shrink-0"
                                             />
                                             <span className="text-xs sm:text-sm flex-1">{option}</span>
-                                            {showResults && oIdx === question.correctIndex && (
+                                            {showResults && oIdx === getCorrectIndex(qIdx) && (
                                                 <span className="text-success font-semibold">✓ Correct Answer</span>
                                             )}
                                             {showResults && oIdx === userAnswer && !isCorrect && (
                                                 <span className="text-error font-semibold">✗ Your Answer</span>
                                             )}
-                                            {showReview && !loading && oIdx === question.correctIndex && (
+                                            {showReview && !loading && oIdx === getCorrectIndex(qIdx) && (
                                                 <span className="text-success">✓ Correct</span>
                                             )}
                                             {showReview && !loading && oIdx === userAnswer && !isCorrect && (
@@ -864,7 +876,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                 <div className="space-y-2">
                                     {quiz.map((question, qIdx) => {
                                         const userAnswer = answers[qIdx];
-                                        const isCorrect = userAnswer === question.correctIndex;
+                                        const isCorrect = userAnswer === getCorrectIndex(qIdx);
                                         return (
                                             <div
                                                 key={qIdx}
@@ -885,7 +897,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                                         </p>
                                                         {!isCorrect && (
                                                             <p className="text-xs mt-1 text-success">
-                                                                Correct answer: <span className="font-semibold">{question.options[question.correctIndex]}</span>
+                                                                Correct answer: <span className="font-semibold">{question.options[getCorrectIndex(qIdx)]}</span>
                                                             </p>
                                                         )}
                                                     </div>
