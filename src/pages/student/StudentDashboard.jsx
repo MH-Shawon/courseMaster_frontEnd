@@ -258,7 +258,7 @@ export default function StudentDashboard() {
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-2xl sm:text-3xl font-bold text-primary">
-                                                    {(() => { const total = stats?.courseData?.syllabus?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) || 0; return total ? Math.round(((enrollment.progress?.completedLessons?.length || 0) / total) * 100) : 0; })()}%
+                                                    {(enrollment.progress?.percent ?? (() => { const total = stats?.courseData?.syllabus?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) || 0; return total ? Math.round(((enrollment.progress?.completedLessons?.length || 0) / total) * 100) : 0; })())}%
                                                 </p>
                                             </div>
                                         </div>
