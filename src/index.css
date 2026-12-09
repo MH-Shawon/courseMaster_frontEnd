@@ -360,3 +360,11 @@ html {
   display: flex;
   width: 100%;
 }
+
+/* DaisyUI v5 inputs are 20rem wide by default; stacked form fields should
+   fill the form instead. */
+.form-control > .input,
+.form-control > .textarea,
+.form-control > .select {
+  width: 100%;
+}
