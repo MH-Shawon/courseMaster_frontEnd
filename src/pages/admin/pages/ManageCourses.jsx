@@ -49,11 +49,11 @@ function SyllabusStats({ stats }) {
     );
     return (
         <div className="text-xs space-y-1.5">
-            <div className="flex items-center gap-3 whitespace-nowrap">
+            <div className="flex items-center gap-2 whitespace-nowrap">
                 {line(Layers, stats.modules, "Module", "Modules")}
                 {line(BookOpen, stats.lessons, "Lesson", "Lessons")}
             </div>
-            <div className="flex items-center gap-3 whitespace-nowrap">
+            <div className="flex items-center gap-2 whitespace-nowrap">
                 {line(CircleHelp, stats.quizzes, "Quiz", "Quizzes")}
                 {line(FileText, stats.assignments, "Assignment", "Assignments")}
             </div>
@@ -119,12 +119,12 @@ export default function ManageCourses() {
                     <div className="hidden md:block overflow-x-auto border border-base-300 rounded-lg">
                         <table className="table w-full table-fixed">
                             <colgroup>
-                                <col className="w-[30%]" />
-                                <col className="w-[12%]" />
-                                <col className="w-[8%]" />
+                                <col className="w-[34%]" />
                                 <col className="w-[11%]" />
-                                <col className="w-[25%]" />
-                                <col className="w-[14%]" />
+                                <col className="w-[8%]" />
+                                <col className="w-[10%]" />
+                                <col className="w-[24%]" />
+                                <col className="w-[13%]" />
                             </colgroup>
                             <thead className="bg-base-200">
                                 <tr>
@@ -144,9 +144,9 @@ export default function ManageCourses() {
                                             <td className="font-semibold" title={course.title}>
                                                 <span className="line-clamp-2">{course.title}</span>
                                             </td>
-                                            <td className="whitespace-nowrap">{course.instructorName}</td>
+                                            <td>{course.instructorName}</td>
                                             <td className="whitespace-nowrap font-semibold">৳{course.price?.toLocaleString()}</td>
-                                            <td className="whitespace-nowrap">{course.category || "-"}</td>
+                                            <td>{course.category || "-"}</td>
                                             <td>
                                                 {stats.modules === 0 ? (
                                                     <span className="text-xs text-base-content/50">No syllabus</span>
