@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import ConfirmModal from "../../../components/shared/ConfirmModal";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCourses, setPage } from "../../../store/slices/coursesSlice";
 import { deleteCourseAsync, clearSuccess } from "../../../store/slices/adminSlice";
@@ -45,10 +46,10 @@ export default function ManageCourses() {
         dispatch(fetchCourses({ page, limit: 10 }));
     }, [dispatch, page]);
 
+    const [confirmDelete, setConfirmDelete] = useState(null); // course to delete
+
     const handleDelete = (id) => {
-        if (window.confirm("Are you sure you want to delete this course?")) {
-            dispatch(deleteCourseAsync(id));
-        }
+        setConfirmDelete(id);
     };
 
     useEffect(() => {
@@ -204,6 +205,19 @@ export default function ManageCourses() {
                     )}
                 </>
             )}
+            <ConfirmModal
+                open={confirmDelete !== null}
+                title="Delete course?"
+                message="Are you sure you want to delete this course? This will also remove its enrolments and submissions, and this action cannot be undone."
+                confirmLabel="Delete"
+                danger
+                onCancel={() => setConfirmDelete(null)}
+                onConfirm={() => {
+                    const id = confirmDelete;
+                    setConfirmDelete(null);
+                    dispatch(deleteCourseAsync(id));
+                }}
+            />
         </div>
     );
 }

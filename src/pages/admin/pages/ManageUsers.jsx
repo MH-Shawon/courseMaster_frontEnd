@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getAllUsers, deleteUser, updateUserRole, toggleBanUser } from "../../../services/admin.api";
 import { useSelector } from "react-redux";
 import { Trash2, Shield, ShieldOff, Ban, Unlock, MoreVertical } from "lucide-react";
+import ConfirmModal from "../../../components/shared/ConfirmModal";
 
 export default function ManageUsers() {
     const [users, setUsers] = useState([]);
@@ -10,6 +11,8 @@ export default function ManageUsers() {
     const [success, setSuccess] = useState(null);
     const [actionLoading, setActionLoading] = useState(null); // userId that's being acted upon
     const [showActions, setShowActions] = useState(null); // userId for which actions menu is shown
+    // confirm holds { type: "delete" | "makeAdmin" | "makeStudent" | "ban", userId, userName, isBanned }
+    const [confirm, setConfirm] = useState(null);
 
     const { user } = useSelector((state) => state.auth);
     const [currentUser, setCurrentUser] = useState(null);
@@ -71,10 +74,6 @@ export default function ManageUsers() {
     }, [showActions]);
 
     const handleDelete = async (userId, userName) => {
-        if (!window.confirm(`Are you sure you want to delete user "${userName}"? This action cannot be undone.`)) {
-            return;
-        }
-
         try {
             setActionLoading(userId);
             setError(null);
@@ -91,10 +90,6 @@ export default function ManageUsers() {
     };
 
     const handleMakeAdmin = async (userId, userName) => {
-        if (!window.confirm(`Make "${userName}" an admin?`)) {
-            return;
-        }
-
         try {
             setActionLoading(userId);
             setError(null);
@@ -111,10 +106,6 @@ export default function ManageUsers() {
     };
 
     const handleMakeStudent = async (userId, userName) => {
-        if (!window.confirm(`Remove admin privileges from "${userName}"?`)) {
-            return;
-        }
-
         try {
             setActionLoading(userId);
             setError(null);
@@ -132,10 +123,6 @@ export default function ManageUsers() {
 
     const handleBan = async (userId, userName, isBanned) => {
         const action = isBanned ? "unban" : "ban";
-        if (!window.confirm(`${action === "ban" ? "Ban" : "Unban"} user "${userName}"?`)) {
-            return;
-        }
-
         try {
             setActionLoading(userId);
             setError(null);
@@ -150,6 +137,52 @@ export default function ManageUsers() {
             setShowActions(null);
         }
     };
+
+    const runConfirmedAction = async () => {
+        if (!confirm) return;
+        const { type, userId, userName, isBanned } = confirm;
+        setConfirm(null);
+        if (type === "delete") await handleDelete(userId, userName);
+        else if (type === "makeAdmin") await handleMakeAdmin(userId, userName);
+        else if (type === "makeStudent") await handleMakeStudent(userId, userName);
+        else if (type === "ban") await handleBan(userId, userName, isBanned);
+    };
+
+    const confirmTitle = confirm
+        ? confirm.type === "delete"
+            ? "Delete user?"
+            : confirm.type === "makeAdmin"
+              ? "Make admin?"
+              : confirm.type === "makeStudent"
+                ? "Remove admin?"
+                : confirm.isBanned
+                  ? "Unban user?"
+                  : "Ban user?"
+        : "";
+
+    const confirmMessage = confirm
+        ? confirm.type === "delete"
+            ? `Are you sure you want to delete user "${confirm.userName}"? This action cannot be undone.`
+            : confirm.type === "makeAdmin"
+              ? `Make "${confirm.userName}" an admin? They will be able to manage courses, users and everything in the admin dashboard.`
+              : confirm.type === "makeStudent"
+                ? `Remove admin privileges from "${confirm.userName}"? They will go back to a normal student account.`
+                : confirm.isBanned
+                  ? `Unban user "${confirm.userName}"? They will be able to log in again.`
+                  : `Ban user "${confirm.userName}"? They will not be able to log in until unbanned.`
+        : "";
+
+    const confirmLabel = confirm
+        ? confirm.type === "delete"
+            ? "Delete"
+            : confirm.type === "makeAdmin"
+              ? "Make Admin"
+              : confirm.type === "makeStudent"
+                ? "Remove Admin"
+                : confirm.isBanned
+                  ? "Unban"
+                  : "Ban"
+        : "Confirm";
 
     const isCurrentUser = (userId) => {
         const currentUserId = currentUser?._id || currentUser?.id || user?._id || user?.id;
@@ -214,7 +247,7 @@ export default function ManageUsers() {
                                                 }`}
                                             >
                                                 <td className="font-semibold">{userItem.name}</td>
-                                                <td className="text-base-content break-all">{userItem.email}</td>
+                                                <td className="text-base-content whitespace-nowrap">{userItem.email}</td>
                                                 <td>
                                                     <span
                                                         className={`badge badge-lg font-semibold ${
@@ -274,7 +307,7 @@ export default function ManageUsers() {
                                                                                 type="button"
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
-                                                                                    handleMakeStudent(userItem._id, userItem.name);
+                                                                                    setConfirm({ type: "makeStudent", userId: userItem._id, userName: userItem.name }); setShowActions(null);
                                                                                 }}
                                                                                 disabled={isSelf || isLoading}
                                                                                 className={isSelf ? "opacity-50 cursor-not-allowed" : ""}
@@ -290,7 +323,7 @@ export default function ManageUsers() {
                                                                                 type="button"
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
-                                                                                    handleMakeAdmin(userItem._id, userItem.name);
+                                                                                    setConfirm({ type: "makeAdmin", userId: userItem._id, userName: userItem.name }); setShowActions(null);
                                                                                 }}
                                                                                 disabled={isSelf || isLoading}
                                                                                 className={isSelf ? "opacity-50 cursor-not-allowed" : ""}
@@ -308,7 +341,7 @@ export default function ManageUsers() {
                                                                             type="button"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
-                                                                                handleBan(userItem._id, userItem.name, userItem.isBanned);
+                                                                                setConfirm({ type: "ban", userId: userItem._id, userName: userItem.name, isBanned: userItem.isBanned }); setShowActions(null);
                                                                             }}
                                                                             disabled={isSelf || isLoading}
                                                                             className={isSelf ? "opacity-50 cursor-not-allowed" : ""}
@@ -336,7 +369,7 @@ export default function ManageUsers() {
                                                                             type="button"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
-                                                                                handleDelete(userItem._id, userItem.name);
+                                                                                setConfirm({ type: "delete", userId: userItem._id, userName: userItem.name }); setShowActions(null);
                                                                             }}
                                                                             disabled={isSelf || isLoading}
                                                                             className={`text-error ${isSelf ? "opacity-50 cursor-not-allowed" : ""}`}
@@ -389,7 +422,7 @@ export default function ManageUsers() {
                                             type="button"
                                             className="btn btn-xs btn-outline"
                                             disabled={isSelf || isLoading}
-                                            onClick={() => (userItem.role === "admin" ? handleMakeStudent(userItem._id, userItem.name) : handleMakeAdmin(userItem._id, userItem.name))}
+                                            onClick={() => setConfirm(userItem.role === "admin" ? { type: "makeStudent", userId: userItem._id, userName: userItem.name } : { type: "makeAdmin", userId: userItem._id, userName: userItem.name })}
                                         >
                                             {userItem.role === "admin" ? "Make Student" : "Make Admin"}
                                         </button>
@@ -397,7 +430,7 @@ export default function ManageUsers() {
                                             type="button"
                                             className="btn btn-xs btn-outline"
                                             disabled={isSelf || isLoading}
-                                            onClick={() => handleBan(userItem._id, userItem.name, userItem.isBanned)}
+                                            onClick={() => setConfirm({ type: "ban", userId: userItem._id, userName: userItem.name, isBanned: userItem.isBanned })}
                                         >
                                             {userItem.isBanned ? "Unban User" : "Ban User"}
                                         </button>
@@ -405,7 +438,7 @@ export default function ManageUsers() {
                                             type="button"
                                             className="btn btn-xs btn-error"
                                             disabled={isSelf || isLoading}
-                                            onClick={() => handleDelete(userItem._id, userItem.name)}
+                                            onClick={() => setConfirm({ type: "delete", userId: userItem._id, userName: userItem.name })}
                                         >
                                             Delete User
                                         </button>
@@ -417,6 +450,16 @@ export default function ManageUsers() {
                 </div>
                 </>
             )}
+            <ConfirmModal
+                open={confirm !== null}
+                title={confirmTitle}
+                message={confirmMessage}
+                confirmLabel={confirmLabel}
+                danger={confirm?.type === "delete" || confirm?.type === "ban"}
+                loading={actionLoading !== null}
+                onCancel={() => setConfirm(null)}
+                onConfirm={runConfirmedAction}
+            />
         </div>
     );
 }

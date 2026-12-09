@@ -346,3 +346,17 @@ html {
 .page-heading-h2 {
   @apply text-lg sm:text-xl font-bold text-base-content;
 }
+
+/* Forms: DaisyUI v5 made .label inline-flex and .form-control no longer
+   stacks its children, so labels sat beside inputs and inputs shrank to a
+   fixed width (seen on Add Course). Restore the stacked layout site-wide:
+   label above its field, field full width. */
+.form-control {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-control > .label {
+  display: flex;
+  width: 100%;
+}
