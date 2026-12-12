@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchCourseById } from "../../../store/slices/coursesSlice";
 import { useNavigate, useParams } from "react-router-dom";
 import { updateCourseAsync } from "../../../store/slices/adminSlice";
+import { getCourseByIdAdmin } from "../../../services/admin.api";
 
 
 // datetime-local inputs expect local time; toISOString() is UTC, so it shifted the time
@@ -18,8 +18,9 @@ export default function EditCourse() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const { currentCourse, detailLoading } = useSelector((state) => state.courses);
     const { creating, error } = useSelector((state) => state.admin);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
     const [form, setForm] = useState({
         title: "",
@@ -32,26 +33,39 @@ export default function EditCourse() {
         syllabus: [],
     });
 
+    // Load the full course from the admin endpoint. The public course
+    // endpoint removes quiz correct answers, so a form loaded from it
+    // has no correct option selected and fails validation on save.
     useEffect(() => {
-        if (!currentCourse || currentCourse._id !== id) {
-            dispatch(fetchCourseById(id));
-        }
-    }, [dispatch, id, currentCourse]);
-
-    useEffect(() => {
-        if (currentCourse) {
-            setForm({
-                title: currentCourse.title || "",
-                description: currentCourse.description || "",
-                instructorName: currentCourse.instructorName || "",
-                price: currentCourse.price || 0,
-                category: currentCourse.category || "",
-                tags: (currentCourse.tags || []).join(", "),
-                batches: currentCourse.batches || [],
-                syllabus: currentCourse.syllabus || [],
+        let cancelled = false;
+        setLoading(true);
+        getCourseByIdAdmin(id)
+            .then((res) => {
+                if (cancelled) return;
+                const course = res.data;
+                setForm({
+                    title: course.title || "",
+                    description: course.description || "",
+                    instructorName: course.instructorName || "",
+                    price: course.price || 0,
+                    category: course.category || "",
+                    tags: (course.tags || []).join(", "),
+                    batches: course.batches || [],
+                    syllabus: course.syllabus || [],
+                });
+            })
+            .catch((err) => {
+                if (!cancelled) {
+                    setLoadError(err.response?.data?.message || "Failed to load course");
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
             });
-        }
-    }, [currentCourse]);
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -107,7 +121,7 @@ export default function EditCourse() {
         });
     };
 
-    if (detailLoading) {
+    if (loading) {
         return (
             <div className="flex justify-center py-12">
                 <span className="loading loading-spinner loading-lg"></span>
@@ -119,9 +133,9 @@ export default function EditCourse() {
         <div className="max-w-4xl w-full">
             <h1 className="page-heading mb-4 sm:mb-6">Edit Course</h1>
 
-            {error && (
+            {(error || loadError) && (
                 <div className="alert alert-error mb-4">
-                    <span>{error}</span>
+                    <span>{error || loadError}</span>
                 </div>
             )}
 
