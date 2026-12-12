@@ -4,7 +4,6 @@ import { createCourseAsync } from "../../../store/slices/adminSlice";
 import { useNavigate } from "react-router-dom";
 
 
-// datetime-local inputs expect local time; toISOString() is UTC, so it shifted the time
 const toLocalInputValue = (value) => {
     if (!value) return "";
     const d = new Date(value);

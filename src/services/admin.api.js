@@ -1,9 +1,6 @@
 import api from "./api";
 
 export const createCourse = (payload) => api.post("/admin/courses", payload);
-// Admin-only course details, including quiz correct answers. The
-// public course endpoint strips them, so the edit form must load
-// from here or saving fails validation.
 export const getCourseByIdAdmin = (id) => api.get(`/admin/courses/${id}`);
 export const updateCourse = (id, payload) => api.patch(`/admin/courses/${id}`, payload);
 export const deleteCourse = (id) => api.delete(`/admin/courses/${id}`);

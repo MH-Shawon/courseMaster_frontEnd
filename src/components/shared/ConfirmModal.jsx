@@ -1,18 +1,6 @@
 import { useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 
-// A proper in-app confirm popup (replaces the browser's window.confirm dialog).
-// Usage:
-//   <ConfirmModal
-//     open={confirm !== null}
-//     title="Delete user?"
-//     message={`Are you sure you want to delete "${name}"? This action cannot be undone.`}
-//     confirmLabel="Delete"
-//     danger
-//     loading={actionLoading}
-//     onCancel={() => setConfirm(null)}
-//     onConfirm={runConfirmedAction}
-//   />
 export default function ConfirmModal({
     open,
     title,

@@ -1,9 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { createCourse, updateCourse, deleteCourse, getAllEnrollments, getAllAssignments } from "../../services/admin.api";
 
-// Show the per-field validation details from the API instead of only
-// the generic "Validation error" message, so the admin can see which
-// field is wrong.
 const apiErrorMessage = (err, fallback) => {
     const data = err.response?.data;
     if (Array.isArray(data?.errors) && data.errors.length > 0) {

@@ -38,8 +38,6 @@ const getSyllabusStats = (course) => {
     };
 };
 
-// Two tidy lines: "2 Modules • 4 Lessons" / "3 Quizzes • 2 Assignments".
-// Every count always shows (0s muted) so every row lines up the same way.
 function SyllabusStats({ stats }) {
     const line = (Icon, count, singular, plural) => (
         <span className={`inline-flex items-center gap-1 ${count === 0 ? "text-base-content/40" : ""}`}>
@@ -70,7 +68,7 @@ export default function ManageCourses() {
         dispatch(fetchCourses({ page, limit: 10 }));
     }, [dispatch, page]);
 
-    const [confirmDelete, setConfirmDelete] = useState(null); // course to delete
+    const [confirmDelete, setConfirmDelete] = useState(null);
 
     const handleDelete = (id) => {
         setConfirmDelete(id);

@@ -560,9 +560,6 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
         checkPreviousSubmission();
     }, [courseId, lessonId]);
 
-    // Correct answers are not in the course data (they are hidden so they
-    // cannot leak before a quiz is taken). They come from the student's own
-    // submission results, sent by the server after they submit.
     const getCorrectIndex = (qIdx) =>
         previousSubmission?.results?.[qIdx]?.correctIndex ?? quiz[qIdx]?.correctIndex;
 
@@ -575,10 +572,6 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
     };
 
     const handleSubmit = async () => {
-        // Retake: first click only puts the quiz back into edit mode so the
-        // student can change answers. Submitting the same answers again
-        // would be rejected by the server as a duplicate, so it must not
-        // submit here - the student clicks Submit Quiz after changing answers.
         if (submitted && previousSubmission) {
             setSubmitted(false);
             setPreviousSubmission(null);
@@ -586,8 +579,6 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
             return;
         }
 
-        // If answers are exactly the same as the last submission, say so
-        // instead of sending a request the server will reject.
         if (previousSubmission && previousSubmission.answers &&
             JSON.stringify(previousSubmission.answers) === JSON.stringify(quiz.map((_, idx) => answers[idx] ?? -1))) {
             setError("You already submitted these exact answers. Change at least one answer to retake the quiz.");

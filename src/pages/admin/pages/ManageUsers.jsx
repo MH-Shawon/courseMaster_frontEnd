@@ -11,7 +11,6 @@ export default function ManageUsers() {
     const [success, setSuccess] = useState(null);
     const [actionLoading, setActionLoading] = useState(null); // userId that's being acted upon
     const [showActions, setShowActions] = useState(null); // userId for which actions menu is shown
-    // confirm holds { type: "delete" | "makeAdmin" | "makeStudent" | "ban", userId, userName, isBanned }
     const [confirm, setConfirm] = useState(null);
 
     const { user } = useSelector((state) => state.auth);
@@ -392,7 +391,6 @@ export default function ManageUsers() {
                     </div>
                 </div>
 
-                {/* Mobile card view */}
                 <div className="md:hidden space-y-3">
                     {users.map((userItem) => {
                         const isSelf = isCurrentUser(userItem._id);

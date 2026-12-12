@@ -5,7 +5,6 @@ import { updateCourseAsync } from "../../../store/slices/adminSlice";
 import { getCourseByIdAdmin } from "../../../services/admin.api";
 
 
-// datetime-local inputs expect local time; toISOString() is UTC, so it shifted the time
 const toLocalInputValue = (value) => {
     if (!value) return "";
     const d = new Date(value);
@@ -33,9 +32,6 @@ export default function EditCourse() {
         syllabus: [],
     });
 
-    // Load the full course from the admin endpoint. The public course
-    // endpoint removes quiz correct answers, so a form loaded from it
-    // has no correct option selected and fails validation on save.
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
